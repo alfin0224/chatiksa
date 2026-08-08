@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: chatiksa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chatiksa
+      POSTGRES_PASSWORD: chatiksa
+      POSTGRES_DB: chatiksa
+    ports:
+      # Host 5433 — 5432 often taken by local Postgres / other containers (e.g. odoo18-db)
+      - "5433:5432"
+    volumes:
+      - chatiksa_pg_data:/var/lib/postgresql/data
+      - ./infra/docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chatiksa -d chatiksa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: chatiksa-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - chatiksa_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  chatiksa_pg_data:
+  chatiksa_redis_data:
